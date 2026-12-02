@@ -12,12 +12,12 @@
 ## 一、源可用性状态
 
 <!-- STATUS_START -->
-> 🔄 最近更新：2026-11-09 16:21:23（北京时间） · 成功 **9/9** 个源
+> 🔄 最近更新：2026-12-02 15:13:14（北京时间） · 成功 **9/9** 个源
 
 | 配置源 | 状态 | 使用地址 |
 | --- | --- | --- |
 | 七柱聚合（肥猫生态，229站） | ✅ 成功 | `https://raw.githubusercontent.com/qiuzhu682003/tvbox/main/tvbox.json` |
-| 肥猫 | 📦 缓存 | 上次成功配置（本次更新未抓到，沿用缓存） |
+| 肥猫 | ✅ 成功 | `https://6296.kstore.vip/facat.json` |
 | 王二小 | ✅ 成功 | `https://d.kstore.dev/download/9280/wex.json` |
 | 4K小盒子 | ✅ 成功 | `http://xhztv.top/4k.json` |
 | 剧荒克星 | ✅ 成功 | `https://raw.githubusercontent.com/mrgaoshuiquan/tvbox-config/main/tvbox.json` |

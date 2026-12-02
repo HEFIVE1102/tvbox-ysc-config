@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-11-09 16:21:23",
+  "updated_at": "2026-12-02 15:13:14",
   "repo": "HEFIVE1102/tvbox-ysc-config",
   "sources": [
     {
@@ -13,9 +13,8 @@
       "id": "feimao",
       "name": "肥猫",
       "ok": true,
-      "used_url": "(缓存)",
-      "error": "401 Client Error:  for url: https://6296.kstore.vip/facat.json",
-      "cached": true
+      "used_url": "https://6296.kstore.vip/facat.json",
+      "error": null
     },
     {
       "id": "wangerxiao",
