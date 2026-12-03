@@ -18,11 +18,14 @@
   python scripts/update.py
 """
 import datetime
+import io
 import json
 import os
+import re
 import sys
 import time
 import urllib.parse
+import zipfile
 
 import requests
 
@@ -283,6 +286,58 @@ def merge_configs(fetched):
     return merged
 
 
+def jar_spider_classes(spider_url: str) -> set:
+    """下载聚合基底 jar（常伪装成 .jpg/.png，带 ;md5;<hash> 后缀），
+    读 classes.dex 枚举 csp spider 类名。失败返回空集合（curate 据此 fail-open：不剔除）。"""
+    url = spider_url.split(";")[0]
+    if not url:
+        return set()
+    try:
+        resp = requests.get(url, headers={"User-Agent": "okhttp/3.15"}, timeout=60)
+        data = resp.content
+    except Exception as e:  # noqa: BLE001
+        print(f"      [CURATE] 基底 jar 下载失败（{e}），本次不剔除未覆盖 csp 站")
+        return set()
+    if data[:2] != b"PK":
+        print(f"      [CURATE] 基底 jar 不是有效 ZIP/JAR，本次不剔除未覆盖 csp 站")
+        return set()
+    classes = set()
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        for name in z.namelist():
+            if name.endswith(".dex"):
+                classes |= set(re.findall(r"Lcom/github/catvod/spider/([A-Za-z0-9_$]+);", z.read(name).decode("latin-1")))
+    print(f"      [CURATE] 基底 jar 含 {len(classes)} 个 spider 类 <- {url}")
+    return classes
+
+
+def curate(merged: dict) -> tuple:
+    """精简聚合单仓（电视端 single.json 用它）：
+    1) 剔除基底 jar 未覆盖的 csp_* 站——客户端跑不了，纯占列表；
+    2) 同名站点去重，保留 source 顺序靠前的（= 优先级高）。
+    web/网盘直读等不依赖 jar 的站原样保留。jar 下载失败则不剔除（宁多勿误删）。
+    返回 (精简后的配置, 剔除说明列表)。"""
+    classes = jar_spider_classes(str(merged.get("spider", "")))
+    sites, dropped, seen_names = [], [], set()
+    for s in merged.get("sites", []) or []:
+        if not isinstance(s, dict):
+            sites.append(s)
+            continue
+        api = str(s.get("api", ""))
+        if classes and api.startswith("csp_") and api[4:] not in classes:
+            dropped.append(f"{s.get('key') or s.get('name')}（{api} 不在 jar）")
+            continue
+        name = s.get("name")
+        if name and name in seen_names:
+            dropped.append(f"{name}（同名去重，保留靠前的）")
+            continue
+        if name:
+            seen_names.add(name)
+        sites.append(s)
+    out = dict(merged)
+    out["sites"] = sites
+    return out, dropped
+
+
 README_PATH = os.path.join(ROOT, "README.md")
 STATUS_START = "<!-- STATUS_START -->"
 STATUS_END = "<!-- STATUS_END -->"
@@ -431,9 +486,15 @@ def main() -> int:
     merged = merge_configs(fetched)
     merged_path = os.path.join(OUTPUT_DIR, "single.json")
     if merged is not None:
-        with open(merged_path, "w", encoding="utf-8") as f:
+        # single.json = 精简版（电视端填这个）；single-full.json = 全量版（排查/想全量时切它）
+        curated, dropped = curate(merged)
+        with open(os.path.join(OUTPUT_DIR, "single-full.json"), "w", encoding="utf-8") as f:
             json.dump(merged, f, ensure_ascii=False, indent=2)
-        print(f"聚合单仓：{merged_path}（共 {len(merged.get('sites', []))} 个站点）")
+        with open(merged_path, "w", encoding="utf-8") as f:
+            json.dump(curated, f, ensure_ascii=False, indent=2)
+        print(f"聚合单仓：{merged_path}（{len(merged.get('sites', []))} -> {len(curated.get('sites', []))} 个站点，剔除 {len(dropped)}；全量版见 single-full.json）")
+        for line in dropped:
+            print(f"      [CURATE] {line}")
 
     # 生成更新状态文件（时间取全部抓取完成之后）
     status["updated_at"] = datetime.datetime.now(tz).strftime("%Y-%m-%d %H:%M:%S")
