@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-03 08:04:09",
+  "updated_at": "2026-12-09 09:55:30",
   "repo": "HEFIVE1102/tvbox-ysc-config",
   "sources": [
     {
@@ -48,8 +48,9 @@
       "id": "qixing",
       "name": "七星在线",
       "ok": true,
-      "used_url": "https://15487.kstore.space/%E4%B8%83%E6%98%9F%E5%9C%A8%E7%BA%BF.txt",
-      "error": null
+      "used_url": "(缓存)",
+      "error": "401 Client Error:  for url: https://15487.kstore.space/%E4%B8%83%E6%98%9F%E5%9C%A8%E7%BA%BF.txt",
+      "cached": true
     },
     {
       "id": "thdjk",
